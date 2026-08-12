@@ -56,26 +56,33 @@ cd backend
 docker compose up -d
 ```
 
-The PostgreSQL container creates the `stayops` database and applies the SQL files in `backend/migrations` to a new volume. The migrations create demo data:
+This builds and starts both services:
+
+- `postgres`: PostgreSQL 17 on `localhost:5432`.
+- `api`: the Go API on `http://localhost:8080`.
+
+The API waits for PostgreSQL to pass its health check before starting. The PostgreSQL container creates the `stayops` database and applies the SQL files in `backend/migrations` to a new volume. The migrations create demo data:
 
 - Property: `00000000-0000-0000-0000-000000000001`
 - Room type: `00000000-0000-0000-0000-000000000011`
 - Rate plan: `00000000-0000-0000-0000-000000000021`
 
-To run the API locally, open another PowerShell window:
+Confirm both containers are healthy/running and test the API:
+
+```powershell
+docker compose ps
+Invoke-RestMethod http://localhost:8080/healthz
+```
+
+To run the API directly with Go instead of its container, stop only the Compose API service and then start the local process:
 
 ```powershell
 cd backend
+docker compose stop api
 $env:DATABASE_URL = "postgres://stayops:stayops@localhost:5432/stayops?sslmode=disable"
 $env:HTTP_ADDR = ":8080"
 $env:GUEST_TOKEN_SECRET = "local-development-secret-change-me"
 go run ./cmd/api
-```
-
-The API starts at `http://localhost:8080`. Confirm it is running:
-
-```powershell
-Invoke-RestMethod http://localhost:8080/healthz
 ```
 
 If you need to re-run the initialization migrations from scratch, stop the stack and remove only this project volume:
